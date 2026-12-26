@@ -1,0 +1,6 @@
+# Live content, uploads and the admin password. Never commit.
+data/
+node_modules/
+.env*
+*.log
+*.zip

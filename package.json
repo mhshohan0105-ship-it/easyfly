@@ -1,0 +1,9 @@
+{
+  "name": "easyfly",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Easy Fly website and admin panel",
+  "main": "app.js",
+  "scripts": { "start": "node app.js", "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}
