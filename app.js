@@ -28,13 +28,13 @@ function body(req, limit) {
 }
 
 /* ---------- login throttling ---------- */
-const tries = new Map();
+const tries = new Map(), notes = new Map();
 const who = req => String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress;
-function throttle(req) {
-  const now = Date.now(); for (const [k, v] of tries) if (v.until < now) tries.delete(k);
-  const e = tries.get(who(req)) || { n: 0, until: now + 15 * 60e3 };
-  if (e.n >= 8) throw new Bad('অনেকবার ভুল হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।', 429);
-  e.n++; tries.set(who(req), e);
+function throttle(req, map = tries, max = 8, minutes = 15) {
+  const now = Date.now(); for (const [k, v] of map) if (v.until < now) map.delete(k);
+  const e = map.get(who(req)) || { n: 0, until: now + minutes * 60e3 };
+  if (e.n >= max) throw new Bad('অনেকবার ভুল হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।', 429);
+  e.n++; map.set(who(req), e);
 }
 
 /* ---------- cleaning what the admin sends ---------- */
@@ -59,14 +59,29 @@ function cleanSettings(b) {
   if (!hero.image || !hero.line1.en) throw new Bad('হিরো ছবি আর লাইন দিতে হবে');
   return { hero, phone, whatsapp: str(b.whatsapp, 30), email: str(b.email, 120), facebook: link(b.facebook), messenger: link(b.messenger), address: two(b.address, 240), hours: two(b.hours, 80) };
 }
+function cleanAbout(b) {
+  const a = { image: image(b.image), title: two(b.title, 60), text: two(b.text, 2000), points: two(b.points, 600) };
+  if (!a.image || !a.title.en || !a.text.en) throw new Bad('ছবি, শিরোনাম আর ইংরেজি লেখা দিতে হবে');
+  return a;
+}
 const kind = b => b.length > 12 && (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg' : b.readUInt32BE(0) === 0x89504e47 ? 'png' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null);
+
+/* ---------- feedback form on the site: saved for the admin, shown only after approval ---------- */
+async function feedback(req, res) {
+  if (req.headers['x-easyfly'] !== '1') throw new Bad('Not allowed', 405);
+  let b; try { b = JSON.parse((await body(req, 2e4)).toString()) || {}; } catch (e) { if (e instanceof Bad) throw e; throw new Bad('Bad request'); }
+  if (b.website) return json(res, { ok: true }); // hidden field that only bots fill in
+  const f = { name: str(b.name, 60).replace(/\s+/g, ' '), rating: Number(b.rating), text: str(b.text, 1000) };
+  if (!f.name || f.text.length < 3 || ![1, 2, 3, 4, 5].includes(f.rating)) throw new Bad('Bad request');
+  throttle(req, notes, 6, 60); store.addFeedback(f); json(res, { ok: true });
+}
 
 /* ---------- admin API ---------- */
 const cookie = (req, v, age) => `ef=${v}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${/^(localhost|127\.0\.0\.1)(:|$)/.test(req.headers.host || '') ? '' : '; Secure'}`;
 const session = req => (/(?:^|;\s*)ef=([^;]+)/.exec(req.headers.cookie || '') || [])[1];
 async function api(req, res, action) {
   const inside = store.validSession(session(req));
-  if (req.method === 'GET' && action === 'state') { if (!store.account()) store.setupCode(); return json(res, inside ? { ok: true, ...store.content() } : { ok: false, setup: !store.account() }); }
+  if (req.method === 'GET' && action === 'state') { if (!store.account()) store.setupCode(); return json(res, inside ? { ok: true, ...store.content(), feedback: store.feedback() } : { ok: false, setup: !store.account() }); }
   if (req.method !== 'POST' || req.headers['x-easyfly'] !== '1') throw new Bad('Not allowed', 405);
   if (action === 'upload') {
     if (!inside) throw new Bad('আবার লগইন করুন', 401);
@@ -83,22 +98,29 @@ async function api(req, res, action) {
   if (!inside) throw new Bad('আবার লগইন করুন', 401);
   if (action === 'password') { throttle(req); if (!store.checkPassword(b.old)) throw new Bad('পুরোনো পাসওয়ার্ড ঠিক নেই', 400); store.setPassword(newPw(b.password)); return enter(); }
 
+  if (action === 'feedback-show' || action === 'feedback-delete') {
+    const all = store.feedback(), k = all.findIndex(f => f.id === b.id); if (k < 0) throw new Bad('পাওয়া যায়নি', 404);
+    if (action === 'feedback-show') all[k].shown = !all[k].shown; else all.splice(k, 1);
+    store.saveFeedback(all); return json(res, { ok: true, ...store.content(), feedback: all });
+  }
   const data = store.content(), list = data.packages, i = list.findIndex(p => p.id === b.id);
   if (action === 'package') { const p = cleanPackage(b, list); if (b.id) list[i] = p; else list.unshift(p); }
-  else if (action === 'settings') data.settings = cleanSettings(b);
+  else if (action === 'settings') data.settings = { ...cleanSettings(b), about: data.settings.about };
+  else if (action === 'about') data.settings.about = cleanAbout(b);
   else if (i < 0) throw new Bad('পাওয়া যায়নি', 404);
   else if (action === 'delete') list.splice(i, 1);
   else if (action === 'toggle' && b.field === 'featured' && list[i].type === 'work') throw new Bad('ওয়ার্ক ভিসা প্রথম স্ক্রিনে দেখানো হয় না');
   else if (action === 'toggle' && ['visible', 'featured'].includes(b.field)) list[i][b.field] = !list[i][b.field];
   else if (action === 'move') { const j = i + (b.up ? -1 : 1); if (list[j]) [list[i], list[j]] = [list[j], list[i]]; }
   else throw new Bad('Not found', 404);
-  store.save(data); json(res, { ok: true, ...data });
+  store.save(data); json(res, { ok: true, ...data, feedback: store.feedback() });
 }
 
 /* ---------- pages ---------- */
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
   if (p.startsWith('/admin/api/')) return api(req, res, p.slice(11));
+  if (p === '/feedback' && req.method === 'POST') return feedback(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') throw new Bad('Not allowed', 405);
   if (p.startsWith('/assets/')) return file(req, res, PUBLIC, p, 'public, max-age=31536000, immutable');
   if (p.startsWith('/uploads/')) return file(req, res, store.UPLOADS, p, 'public, max-age=31536000, immutable');
@@ -108,9 +130,13 @@ async function handle(req, res) {
   const shown = data.packages.filter(x => x.visible);
   if (p === '/sitemap.xml') return send(res, 200, views.sitemap(origin, shown), 'application/xml');
   const m = /^(\/bn)?(?:\/|\/p\/([a-z0-9-]+)\/?)?$/.exec(p);
+  const sub = /^(\/bn)?\/([a-z-]+)\/?$/.exec(p), said = store.feedback().filter(f => f.shown);
+  if (sub && Object.hasOwn(views.PAGES, sub[2])) { const out = views.page({ lang: sub[1] ? 'bn' : 'en', origin, s: data.settings, list: shown, feedback: said.slice(0, 9) }, sub[2]); if (out) return send(res, 200, out); }
   if (m) {
     const lang = m[1] ? 'bn' : 'en', ctx = { lang, origin, s: data.settings, list: shown };
-    if (!m[2]) return send(res, 200, views.home(ctx));
+    // Links from the first version of the site looked like /?type=visa.
+    const old = !m[2] && Object.keys(views.PAGES).find(k => views.PAGES[k] === url.searchParams.get('type')); if (old) return send(res, 301, '', undefined, { Location: `${m[1] || ''}/${old}` });
+    if (!m[2]) return send(res, 200, views.home({ ...ctx, feedback: said }));
     const one = shown.find(x => x.id === m[2]); if (one) return send(res, 200, views.detail(ctx, one));
   }
   send(res, 404, views.missing({ lang: p.startsWith('/bn') ? 'bn' : 'en', origin, s: data.settings, list: shown }));

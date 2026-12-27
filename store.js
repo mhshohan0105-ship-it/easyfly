@@ -13,6 +13,16 @@ function writeFile(name, text) {
 const read = name => { try { return fs.readFileSync(at(name), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
 
 if (!read('content.json')) writeFile('content.json', JSON.stringify(require('./seed.js'), null, 1));
+// Sites made before "About us" existed get it once, together with the new first photo if the old one was never changed.
+{
+  const data = JSON.parse(read('content.json')), seed = require('./seed.js').settings;
+  if (!data.settings.about) {
+    writeFile('content.backup.json', JSON.stringify(data, null, 1));
+    data.settings.about = seed.about;
+    if (data.settings.hero.image.includes('photo-1501785888041-af3ef285b470')) data.settings.hero.image = seed.hero.image;
+    writeFile('content.json', JSON.stringify(data, null, 1));
+  }
+}
 if (!read('secret')) writeFile('secret', crypto.randomBytes(32).toString('hex'));
 
 const content = () => JSON.parse(read('content.json'));
@@ -20,6 +30,15 @@ function save(data) {
   const old = read('content.json');
   if (old) writeFile('content.backup.json', old); // one step back, in case of a mistake
   writeFile('content.json', JSON.stringify(data, null, 1));
+}
+
+/* ---------- feedback from visitors, newest first ---------- */
+const feedback = () => JSON.parse(read('feedback.json') || '[]');
+const saveFeedback = list => writeFile('feedback.json', JSON.stringify(list, null, 1));
+function addFeedback(f) {
+  const list = [{ id: crypto.randomBytes(6).toString('hex'), at: new Date().toISOString(), shown: false, ...f }, ...feedback()];
+  while (list.length > 1000) { const i = list.findLastIndex(x => !x.shown); list.splice(i < 0 ? list.length - 1 : i, 1); }
+  saveFeedback(list);
 }
 
 /* ---------- admin password and sessions ---------- */
@@ -42,4 +61,4 @@ const sign = exp => crypto.createHmac('sha256', read('secret') + (account() || {
 const newSession = () => { const exp = Date.now() + 7 * 864e5; return exp + '.' + sign(exp); };
 const validSession = t => { const [exp, sig] = String(t || '').split('.'); return !!account() && Number(exp) > Date.now() && !!sig && same(sig, sign(exp)); };
 
-module.exports = { UPLOADS, content, save, account, setupCode, setPassword, checkPassword, newSession, validSession, same };
+module.exports = { UPLOADS, content, save, feedback, saveFeedback, addFeedback, account, setupCode, setPassword, checkPassword, newSession, validSession, same };

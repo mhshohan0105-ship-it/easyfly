@@ -1,6 +1,8 @@
 // The panel is written in Bangla. EN holds the English wording for each phrase.
 const EN = {
-  'ওমরাহ': 'Umrah', 'ভিসা': 'Visa', 'এয়ার টিকেট': 'Air ticket', 'ট্যুর': 'Tour', 'ওয়ার্ক ভিসা (কম ফোকাস)': 'Work visa (low focus)',
+  'ওমরাহ': 'Umrah', 'ভিসা': 'Visa', 'এয়ার টিকেট': 'Air ticket', 'ট্যুর': 'Tour', 'ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)': 'Work visa (shown in its own section)',
+  'মতামত': 'Feedback', 'আমাদের সম্পর্কে': 'About us', 'ওয়েবসাইট থেকে পাঠানো মতামত এখানে জমা থাকে। যেটা সাইটে দেখাতে চান, সেটা চালু করুন। সবচেয়ে নতুন ৯টা দেখাবে।': 'Feedback sent from the website is kept here. Switch on the ones you want on the site. The newest 9 are shown.',
+  'এখনো কেউ মতামত পাঠায়নি।': 'No feedback yet.', 'এই মতামত মুছে ফেলবেন?': 'Delete this feedback?', 'মুছে ফেললে আর ফেরত আনা যাবে না।': 'It cannot be brought back.', 'শিরোনাম': 'Heading', 'লেখা': 'Text', 'ছোট পয়েন্ট, প্রতি লাইনে একটা': 'Short points, one per line', 'ছবি, শিরোনাম আর ইংরেজি লেখা দিতে হবে': 'Add a picture, a heading and the English text',
   'সার্ভারের সাথে সংযোগ হচ্ছে না': 'Cannot reach the server', 'সমস্যা হয়েছে': 'Something went wrong', 'সার্ভারে সমস্যা হয়েছে': 'The server had a problem',
   'পাসওয়ার্ড ঠিক করুন': 'Set your password', 'লগইন': 'Log in',
   '<p class="soft">প্রথমবারের সেটআপ। কোডটা হোস্টিংয়ের File Manager-এ <b>data/setup-code.txt</b> ফাইলে আছে।</p><label class="f">সেটআপ কোড<input name="code" autocomplete="off" required></label>': '<p class="soft">First-time setup. The code is in the file <b>data/setup-code.txt</b>, in your hosting File Manager.</p><label class="f">Setup code<input name="code" autocomplete="off" required></label>',
@@ -25,7 +27,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-lang]')) {
 
 const app = document.getElementById('app'), logo = app.dataset.logo;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const TYPES = { umrah: L('ওমরাহ'), visa: L('ভিসা'), ticket: L('এয়ার টিকেট'), tour: L('ট্যুর'), work: L('ওয়ার্ক ভিসা (কম ফোকাস)') };
+const TYPES = { umrah: L('ওমরাহ'), visa: L('ভিসা'), ticket: L('এয়ার টিকেট'), tour: L('ট্যুর'), work: L('ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)') };
 const name = p => p.title[lang] || p.title.en, other = p => (p.title.bn ? p.title[lang === 'en' ? 'bn' : 'en'] : '');
 const thumb = u => (u && u.startsWith('https://images.unsplash.com/') ? u.split('?')[0] + '?w=600&q=70&auto=format' : u);
 let data, view = 'packages';
@@ -52,10 +54,10 @@ ${s.setup ? L('<p class="soft">প্রথমবারের সেটআপ।
 
 function draw() {
   const tab = (k, l) => `<button data-view="${k}" ${view === k ? 'aria-current="page"' : ''}>${l}</button>`;
-  app.innerHTML = `<header class="top"><div><img src="${logo}" alt="Easy Fly">${tab('packages', L('প্যাকেজ'))}${tab('settings', L('হোমপেজ ও যোগাযোগ'))}${tab('password', L('পাসওয়ার্ড'))}<span class="sp"></span><a href="/" target="_blank">${L('সাইট দেখুন')}</a>${langButton}<button data-out>${L('লগআউট')}</button></div></header><main></main>`;
+  app.innerHTML = `<header class="top"><div><img src="${logo}" alt="Easy Fly">${tab('packages', L('প্যাকেজ'))}${tab('settings', L('হোমপেজ ও যোগাযোগ'))}${tab('about', L('আমাদের সম্পর্কে'))}${tab('feedback', L('মতামত') + (data.feedback.length ? ` (${data.feedback.length})` : ''))}${tab('password', L('পাসওয়ার্ড'))}<span class="sp"></span><a href="/" target="_blank">${L('সাইট দেখুন')}</a>${langButton}<button data-out>${L('লগআউট')}</button></div></header><main></main>`;
   app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; draw(); });
   app.querySelector('[data-out]').onclick = async () => { await act(null, () => call('logout', {})); data = null; start(); };
-  ({ packages, settings, password })[view](app.querySelector('main'));
+  ({ packages, settings, about, feedback, password })[view](app.querySelector('main'));
 }
 
 function packages(m) {
@@ -110,6 +112,28 @@ function settings(m) {
 <div class="row"><button class="btn" type="submit">${L('সেভ করুন')}</button></div></form>`;
   const f = m.querySelector('form'); wirePhoto(f);
   f.onsubmit = async e => { e.preventDefault(); if (await act(f.querySelector('[type=submit]'), () => call('settings', read(f)), L('সেভ হয়েছে'))) f.querySelector('[data-note]').textContent = ''; };
+}
+function about(m) {
+  const a = data.settings.about;
+  m.innerHTML = `<div class="head"><h1>${L('আমাদের সম্পর্কে')}</h1></div><form class="box"><div class="two">${photo('image', a.image, L('ছবি'))}${pair('title', L('শিরোনাম'), a.title, { req: true, max: 60 })}${pair('text', L('লেখা'), a.text, { area: true, max: 2000 })}${pair('points', L('ছোট পয়েন্ট, প্রতি লাইনে একটা'), a.points, { area: true, max: 600 })}</div>
+<div class="row"><button class="btn" type="submit">${L('সেভ করুন')}</button></div></form>`;
+  const f = m.querySelector('form'); wirePhoto(f);
+  f.onsubmit = async e => { e.preventDefault(); if (await act(f.querySelector('[type=submit]'), () => call('about', read(f)), L('সেভ হয়েছে'))) f.querySelector('[data-note]').textContent = ''; };
+}
+function feedback(m) {
+  const day = f => new Date(f.at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+  m.innerHTML = `<div class="head"><div><h1>${L('মতামত')}</h1><p class="soft">${L('ওয়েবসাইট থেকে পাঠানো মতামত এখানে জমা থাকে। যেটা সাইটে দেখাতে চান, সেটা চালু করুন। সবচেয়ে নতুন ৯টা দেখাবে।')}</p></div></div>
+${data.feedback.map(f => `<div class="item note" data-id="${esc(f.id)}"><div><h2>${esc(f.name)}</h2><p class="soft"><span class="st">${'★'.repeat(f.rating)}</span> ${f.rating}/5, ${day(f)}</p><p class="said">${esc(f.text)}</p></div>
+<div class="tools"><label class="sw"><input type="checkbox" ${f.shown ? 'checked' : ''}>${L('সাইটে দেখাও')}</label><button class="t del">${L('মুছুন')}</button></div></div>`).join('') || `<p>${L('এখনো কেউ মতামত পাঠায়নি।')}</p>`}`;
+  m.querySelectorAll('.note').forEach(row => {
+    const id = row.dataset.id, c = row.querySelector('input');
+    c.onchange = async () => { await act(c, () => call('feedback-show', { id }), L('সেভ হয়েছে')); if (data) draw(); };
+    row.querySelector('.del').onclick = () => {
+      const d = document.createElement('dialog'); d.innerHTML = `<h2>${L('এই মতামত মুছে ফেলবেন?')}</h2><p>${L('মুছে ফেললে আর ফেরত আনা যাবে না।')}</p><div class="row"><button class="btn bad">${L('মুছে ফেলুন')}</button><button class="btn line" autofocus>${L('থাক')}</button></div>`;
+      document.body.append(d); d.onclose = () => d.remove(); const [yes, no] = d.querySelectorAll('button'); no.onclick = () => d.close();
+      yes.onclick = async () => { const ok = await act(yes, () => call('feedback-delete', { id }), L('মুছে ফেলা হয়েছে')); d.close(); if (ok) draw(); }; d.showModal();
+    };
+  });
 }
 function password(m) {
   m.innerHTML = `<div class="head"><h1>${L('পাসওয়ার্ড বদলান')}</h1></div><form class="box" style="max-width:460px;display:grid;gap:16px"><label class="f">${L('পুরোনো পাসওয়ার্ড')}<input type="password" name="old" autocomplete="current-password" required></label><label class="f">${L('নতুন পাসওয়ার্ড')} <small>(${L('অন্তত ৮ অক্ষর)')}</small><input type="password" name="password" autocomplete="new-password" minlength="8" required></label><button class="btn" type="submit">${L('বদলান')}</button></form>`;

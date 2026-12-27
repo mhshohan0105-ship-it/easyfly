@@ -18,15 +18,13 @@ addEventListener('DOMContentLoaded', () => {
     row.addEventListener('scroll', sync, { passive: true }); addEventListener('resize', sync); sync();
   }
 
-  // Package tabs. The menu links use the same filter.
-  const tabs = $('[data-tab]');
-  const show = type => { if (!tabs.some(b => b.dataset.tab === type)) type = 'all'; tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === type)); $('.grid li').forEach(li => { li.hidden = type !== 'all' && li.dataset.type !== type; li.classList.remove('in'); if (!li.hidden) { seen.unobserve(li); seen.observe(li); } });
-    history.replaceState(null, '', location.pathname + (type === 'all' ? '' : '?type=' + type)); };
-  if (tabs.length) {
-    tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
-    const asked = new URLSearchParams(location.search).get('type'), hash = location.hash; if (asked) { show(asked); if (hash === '#packages') document.getElementById('packages').scrollIntoView(); }
-    $('nav [data-type]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); close(); show(a.dataset.type); document.getElementById('packages').scrollIntoView(); }));
-  }
+  // Feedback form: sent in the background, so the page stays where it is.
+  const fb = $('[data-feedback]')[0];
+  if (fb) fb.addEventListener('submit', async e => {
+    e.preventDefault(); const b = fb.querySelector('button'), told = fb.querySelector('.told'); b.disabled = true; told.textContent = ''; told.className = 'told';
+    let r; try { r = await fetch('/feedback', { method: 'POST', headers: { 'X-EasyFly': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(fb))) }); } catch {}
+    b.disabled = false; const ok = r && r.ok; told.textContent = ok ? fb.dataset.ok : r && r.status === 429 ? fb.dataset.many : fb.dataset.err; told.classList.add(ok ? 'yes' : 'no'); if (ok) fb.reset();
+  });
 
   const burger = $('.burger')[0], set = on => { root.classList.toggle('open', on); burger.setAttribute('aria-expanded', on); }, close = () => set(false);
   burger.addEventListener('click', () => set(!root.classList.contains('open')));

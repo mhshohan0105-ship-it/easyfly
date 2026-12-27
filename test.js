@@ -13,8 +13,17 @@ const pw = 'test-' + Math.random().toString(36).slice(2), T = (en, bn = '') => (
   assert.equal((await get('/%zz')).status, 400);
   assert.equal((await post('package', { title: T('x') })).status, 401);
   assert.equal((await post('upload', new Uint8Array(20))).status, 401);
-  const h = await (await get('/')).text(); assert.equal(h.split('/p/work-visa').length, 2, 'work visa appears once'); assert(!h.includes('data-tab="work"') && !h.includes('type=work'));
-  assert.equal((await get('/bn/p/work-visa')).status, 200); assert(!(await (await get('/p/japan')).text()).includes('work-visa'));
+  const h = await (await get('/')).text(); const want = ['umrah', 'visa', 'air-tickets', 'tours', 'work-visa', 'about', 'feedback', 'contact'];
+  const seen = new Set(['/', '/bn']), todo = [...seen]; // follow every link on the site
+  while (todo.length) { const u = todo.pop(), x = await get(u), text = await x.text(); assert.equal(x.status, 200, u); assert(!text.includes('undefined'), u); assert.equal(text.split('<h1').length, 2, u);
+    for (const [, l] of text.matchAll(/href="(\/[^"#?]*)/g)) if (!l.startsWith('/assets/') && !seen.has(l)) { seen.add(l); todo.push(l); } }
+  for (const w of want) for (const l of ['/', '/bn/']) assert(seen.has(l + w), l + w);
+  assert(!h.includes('data-feedback') && !h.includes('href="#contact"'), 'home stays short'); const moved = await get('/bn?type=visa'); assert.equal(moved.status, 301); assert.equal(moved.headers.get('location'), '/bn/visa');
+  const say = (b, hd = { 'X-EasyFly': '1' }) => fetch(base + '/feedback', { method: 'POST', headers: hd, body: JSON.stringify(b) }).then(r => r.status), note = { name: 'Rima <i>', rating: '5', text: 'Good <script>x</script> trip' };
+  assert.equal(await say(note, {}), 405, 'feedback needs header'); assert.equal(await say({ ...note, rating: 9 }), 400); assert.equal(await say({ ...note, text: '' }), 400);
+  assert.equal(await say({ ...note, website: 'spam' }), 200); assert.equal(await say(note), 200);
+  assert(!(await (await get('/')).text()).includes('Rima'), 'waits for approval'); assert.equal((await post('feedback-show', { id: 'x' })).status, 401);
+  assert.equal((await get('/bn/p/work-visa')).status, 200); assert(!(await (await get('/p/japan')).text()).includes('/p/work-visa'));
   await get('/admin/api/state'); const code = fs.readFileSync(path.join(dir, 'setup-code.txt'), 'utf8');
   assert.equal((await post('setup', { code: 'wrong', password: pw })).status, 401);
   assert.equal((await post('setup', { code, password: 'short' })).status, 400);
@@ -32,8 +41,14 @@ const pw = 'test-' + Math.random().toString(36).slice(2), T = (en, bn = '') => (
   r = await post('move', { id, up: false }); assert.equal(r.packages[1].id, id);
   await post('toggle', { id, field: 'visible' }); assert.equal((await get('/p/' + id)).status, 404, 'hidden');
   r = await post('delete', { id }); assert(!r.packages.some(p => p.id === id)); assert.equal((await post('delete', { id })).status, 404);
+  assert.equal(r.feedback.length, 1, 'bots are dropped'); const fid = r.feedback[0].id;
+  await post('feedback-show', { id: fid }); html = await (await get('/bn/feedback')).text(); assert((await (await get('/')).text()).includes('Rima')); assert(html.includes('Rima &lt;i&gt;') && !html.includes('<script>x'));
+  assert.equal((await post('feedback-delete', { id: fid })).feedback.length, 0);
+  for (let i = 0; i < 5; i++) await say(note); assert.equal(await say(note), 429, 'feedback limit');
+  assert.equal((await post('about', { ...r.settings.about, title: T('') })).status, 400);
+  r = await post('about', { ...r.settings.about, title: T('Who we are') }); assert.equal(r.settings.about.title.en, 'Who we are');
   const s = r.settings; assert.equal((await post('settings', { ...s, phone: '' })).status, 400);
-  assert.equal((await post('settings', { ...s, whatsapp: '01700-000000' })).status, 200); assert((await (await get('/')).text()).includes('wa.me/8801700000000'));
+  assert.equal((await post('settings', { ...s, whatsapp: '01700-000000' })).status, 200); assert((await (await get('/')).text()).includes('wa.me/8801700000000')); assert((await (await get('/about')).text()).includes('Who we are'), 'settings keep About');
   const old = cookie; assert.equal((await post('password', { old: pw, password: pw + '2' })).status, 200);
   const now = cookie; cookie = old; assert.equal((await post('toggle', { id: 'umrah', field: 'visible' })).status, 401, 'old session ends'); cookie = now;
   await post('logout', {}); let last; for (let i = 0; i < 10; i++) last = await post('login', { password: 'nope' }); assert.equal(last.status, 429, 'throttled');

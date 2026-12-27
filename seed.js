@@ -14,10 +14,16 @@ const ticket = (id, img, en, bn, featured) => p(id, 'ticket', u(img), t(en, bn),
 module.exports = {
   settings: {
     hero: {
-      image: u('1501785888041-af3ef285b470'),
+      image: u('1573843981267-be1999ff37cd'),
       line1: t('Where will you', 'এ বছর কোথায়'), line2: t('go this year?', 'যেতে চান?'),
       text: t('Tell us the place. We take care of the visa, the ticket and the plan.', 'শুধু জায়গাটা বলুন। ভিসা, টিকেট আর প্ল্যানের দায়িত্ব আমাদের।'),
       button: t('Plan my trip', 'ট্রিপ প্ল্যান করুন'),
+    },
+    about: {
+      image: u('1436491865332-7a61a109cc05'),
+      title: t('About us', 'আমাদের সম্পর্কে'),
+      text: t('Easy Fly is a travel agency in Azimpur, Dhaka. We help families, students, workers and first-time flyers with visas, air tickets, Umrah and tours.\nBring us a full plan, or just the name of a place. We check your papers, tell you what is still missing, book the ticket and stay in touch until you fly.', 'ইজি ফ্লাই ঢাকার আজিমপুরের একটি ট্রাভেল এজেন্সি। পরিবার, শিক্ষার্থী, কর্মজীবী কিংবা প্রথমবার বিদেশ যাচ্ছেন, এমন সবাইকে আমরা ভিসা, এয়ার টিকেট, ওমরাহ আর ট্যুরে সহায়তা করি।\nপুরো প্ল্যান নিয়ে আসুন, কিংবা শুধু জায়গার নামটা বলুন। আমরা কাগজপত্র দেখি, কী বাকি আছে জানাই, টিকেট কাটি আর রওনা দেওয়া পর্যন্ত আপনার সাথে যোগাযোগ রাখি।'),
+      points: t('Visa, ticket, hotel and tour from one office\nPapers and costs explained before you start\nReach us by phone, WhatsApp or at the office', 'ভিসা, টিকেট, হোটেল ও ট্যুর এক অফিস থেকেই\nশুরুর আগেই কাগজপত্র ও খরচ বুঝিয়ে বলি\nফোন, হোয়াটসঅ্যাপ বা অফিসে এসে কথা বলুন'),
     },
     phone: '01636-000794', whatsapp: '01636-000794', email: 'moxietours597@gmail.com',
     facebook: 'https://www.facebook.com/profile.php?id=61591421256979', messenger: 'https://m.me/61591421256979',
