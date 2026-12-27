@@ -23,6 +23,15 @@ if (!read('content.json')) writeFile('content.json', JSON.stringify(require('./s
     writeFile('content.json', JSON.stringify(data, null, 1));
   }
 }
+// Sites made before hotel booking existed get its entry once. If the admin deletes it later, it stays deleted.
+{
+  const data = JSON.parse(read('content.json'));
+  if (!data.hotelAdded) {
+    writeFile('content.backup.json', JSON.stringify(data, null, 1));
+    if (!data.packages.some(p => p.type === 'hotel' || p.id === 'hotel-booking')) data.packages.push(require('./seed.js').packages.find(p => p.type === 'hotel'));
+    data.hotelAdded = true; writeFile('content.json', JSON.stringify(data, null, 1));
+  }
+}
 if (!read('secret')) writeFile('secret', crypto.randomBytes(32).toString('hex'));
 
 const content = () => JSON.parse(read('content.json'));

@@ -1,6 +1,6 @@
 // The panel is written in Bangla. EN holds the English wording for each phrase.
 const EN = {
-  'ওমরাহ': 'Umrah', 'ভিসা': 'Visa', 'এয়ার টিকেট': 'Air ticket', 'ট্যুর': 'Tour', 'ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)': 'Work visa (shown in its own section)',
+  'ওমরাহ': 'Umrah', 'ভিসা': 'Visa', 'এয়ার টিকেট': 'Air ticket', 'হোটেল বুকিং': 'Hotel booking', 'ট্যুর': 'Tour', 'ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)': 'Work visa (shown in its own section)',
   'মতামত': 'Feedback', 'আমাদের সম্পর্কে': 'About us', 'ওয়েবসাইট থেকে পাঠানো মতামত এখানে জমা থাকে। যেটা সাইটে দেখাতে চান, সেটা চালু করুন। সবচেয়ে নতুন ৯টা দেখাবে।': 'Feedback sent from the website is kept here. Switch on the ones you want on the site. The newest 9 are shown.',
   'এখনো কেউ মতামত পাঠায়নি।': 'No feedback yet.', 'এই মতামত মুছে ফেলবেন?': 'Delete this feedback?', 'মুছে ফেললে আর ফেরত আনা যাবে না।': 'It cannot be brought back.', 'শিরোনাম': 'Heading', 'লেখা': 'Text', 'ছোট পয়েন্ট, প্রতি লাইনে একটা': 'Short points, one per line', 'ছবি, শিরোনাম আর ইংরেজি লেখা দিতে হবে': 'Add a picture, a heading and the English text',
   'সার্ভারের সাথে সংযোগ হচ্ছে না': 'Cannot reach the server', 'সমস্যা হয়েছে': 'Something went wrong', 'সার্ভারে সমস্যা হয়েছে': 'The server had a problem',
@@ -27,7 +27,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-lang]')) {
 
 const app = document.getElementById('app'), logo = app.dataset.logo;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const TYPES = { umrah: L('ওমরাহ'), visa: L('ভিসা'), ticket: L('এয়ার টিকেট'), tour: L('ট্যুর'), work: L('ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)') };
+const TYPES = { umrah: L('ওমরাহ'), visa: L('ভিসা'), ticket: L('এয়ার টিকেট'), hotel: L('হোটেল বুকিং'), tour: L('ট্যুর'), work: L('ওয়ার্ক ভিসা (আলাদা অংশে দেখায়)') };
 const name = p => p.title[lang] || p.title.en, other = p => (p.title.bn ? p.title[lang === 'en' ? 'bn' : 'en'] : '');
 const thumb = u => (u && u.startsWith('https://images.unsplash.com/') ? u.split('?')[0] + '?w=600&q=70&auto=format' : u);
 let data, view = 'packages';

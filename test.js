@@ -13,7 +13,7 @@ const pw = 'test-' + Math.random().toString(36).slice(2), T = (en, bn = '') => (
   assert.equal((await get('/%zz')).status, 400);
   assert.equal((await post('package', { title: T('x') })).status, 401);
   assert.equal((await post('upload', new Uint8Array(20))).status, 401);
-  const h = await (await get('/')).text(); const want = ['umrah', 'visa', 'air-tickets', 'tours', 'work-visa', 'about', 'feedback', 'contact'];
+  const h = await (await get('/')).text(); const want = ['umrah', 'visa', 'air-tickets', 'hotel-booking', 'tours', 'work-visa', 'about', 'feedback', 'contact'];
   const seen = new Set(['/', '/bn']), todo = [...seen]; // follow every link on the site
   while (todo.length) { const u = todo.pop(), x = await get(u), text = await x.text(); assert.equal(x.status, 200, u); assert(!text.includes('undefined'), u); assert.equal(text.split('<h1').length, 2, u);
     for (const [, l] of text.matchAll(/href="(\/[^"#?]*)/g)) if (!l.startsWith('/assets/') && !seen.has(l)) { seen.add(l); todo.push(l); } }

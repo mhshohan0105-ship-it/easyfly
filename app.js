@@ -2,7 +2,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const store = require('./store'), views = require('./views');
 const PUBLIC = path.join(__dirname, 'public');
 const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
-const TYPES = ['umrah', 'visa', 'ticket', 'tour', 'work'];
+const TYPES = ['umrah', 'visa', 'ticket', 'hotel', 'tour', 'work'];
 
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin',

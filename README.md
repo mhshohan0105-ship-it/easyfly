@@ -26,6 +26,7 @@ node test.js
 |---|---|
 | `app.js` | Server, routes and admin actions |
 | `views.js` | Page templates and the English and Bangla wording |
+| `guide.js` | Longer page content: photos, steps, checklists and questions |
 | `store.js` | Saves content, the admin password and logins |
 | `seed.js` | Starting content for a new install |
 | `public/` | Styles, scripts and logo |
