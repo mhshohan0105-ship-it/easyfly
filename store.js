@@ -32,6 +32,15 @@ if (!read('content.json')) writeFile('content.json', JSON.stringify(require('./s
     data.hotelAdded = true; writeFile('content.json', JSON.stringify(data, null, 1));
   }
 }
+// The first button became "Plan My Trip". Saved wording changes once, and only if the admin never edited it.
+{
+  const data = JSON.parse(read('content.json'));
+  if (!data.tripCaps) {
+    writeFile('content.backup.json', JSON.stringify(data, null, 1));
+    if (data.settings.hero.button.en === 'Plan my trip') data.settings.hero.button.en = 'Plan My Trip';
+    data.tripCaps = true; writeFile('content.json', JSON.stringify(data, null, 1));
+  }
+}
 if (!read('secret')) writeFile('secret', crypto.randomBytes(32).toString('hex'));
 
 const content = () => JSON.parse(read('content.json'));

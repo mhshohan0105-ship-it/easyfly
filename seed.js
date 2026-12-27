@@ -17,7 +17,7 @@ module.exports = {
       image: u('1573843981267-be1999ff37cd'),
       line1: t('Where will you', 'এ বছর কোথায়'), line2: t('go this year?', 'যেতে চান?'),
       text: t('Tell us the place. We take care of the visa, the ticket and the plan.', 'শুধু জায়গাটা বলুন। ভিসা, টিকেট আর প্ল্যানের দায়িত্ব আমাদের।'),
-      button: t('Plan my trip', 'ট্রিপ প্ল্যান করুন'),
+      button: t('Plan My Trip', 'ট্রিপ প্ল্যান করুন'),
     },
     about: {
       image: u('1436491865332-7a61a109cc05'),
